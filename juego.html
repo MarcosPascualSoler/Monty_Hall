@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El dilema de Monty Hall</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#24304f}
+body{margin:0;background:transparent}
+main{max-width:980px;margin:0 auto;padding:24px clamp(14px,3vw,34px) 20px;background:#f0f3ff;border-radius:22px}
+h1{text-align:center;font-size:clamp(24px,4.7vw,39px);color:#4338a0;margin:0 0 24px;letter-spacing:-.9px;line-height:1.13}
+h2{font-size:17px;color:#4338a0;margin:0 0 14px}
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,5vw,47px);max-width:530px;margin:0 auto}
+.unit{text-align:center;min-width:0}
+.frame{font:inherit;position:relative;display:block;width:100%;aspect-ratio:.69;padding:0;perspective:700px;border:5px solid var(--dark);border-radius:11px 11px 5px 5px;background:#fff0c8;box-shadow:0 6px 0 var(--dark),0 12px 18px #37306b20;cursor:pointer;overflow:hidden}
+.frame:disabled{cursor:default;opacity:1}
+.frame:not(:disabled):hover{filter:brightness(1.06);transform:translateY(-2px)}
+.frame:focus-visible{outline:4px solid #5b42c8;outline-offset:5px}
+.frame.selected{outline:4px solid #ffbc23;outline-offset:5px}
+.inside{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(29px,7vw,64px);background:radial-gradient(ellipse at 50% 70%,#fffdf3,#ffe6af)}
+.inside::after{content:"";position:absolute;inset:7%;border:1px solid #bf914e40;border-radius:5px;pointer-events:none}
+.door{position:absolute;inset:0;background:linear-gradient(140deg,var(--light),var(--color));border-radius:5px;transform-origin:left center;transition:transform .23s ease;box-shadow:inset 0 0 0 3px #ffffff30;display:grid;place-items:center;backface-visibility:hidden}
+.door::before{content:"";position:absolute;inset:8% 11%;border:2px solid #ffffff50;border-radius:7px}
+.number{font-size:clamp(25px,6vw,42px);font-weight:850;color:#fff;text-shadow:0 3px 0 #0002;background:#ffffff25;width:60%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.knob{position:absolute;right:9%;top:61%;width:11px;height:11px;background:#ffe27c;border:2px solid #fff3bb;border-radius:50%;box-shadow:0 2px 3px #0003}
+.open .door{transform:rotateY(-91deg)}
+.tag{font-size:12px;font-weight:650;margin-top:14px;min-height:32px;line-height:1.3}
+.status{text-align:center;background:#e1e7ff;border-radius:11px;padding:12px;font-size:14px;font-weight:650;min-height:44px;margin:4px 0 12px;display:grid;place-items:center}
+.actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button,input,select{font:inherit;border:1px solid #d6dcf0;border-radius:9px;padding:10px 13px;color:#24304f;background:#fff;font-size:14px}
+button{cursor:pointer;font-weight:700;transition:filter .15s}
+button:disabled:not(.frame){opacity:.42;cursor:default}
+button:not(:disabled):hover{filter:brightness(.94)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #4e46bd;outline-offset:2px}
+.keep{background:#ffb62e;color:#503400;border-color:#ffb62e}
+.change{background:#7455dc;color:white;border-color:#7455dc}
+.run{background:#087e68;color:white;border-color:#087e68}
+.bottom{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:stretch}
+.panel{background:white;border-radius:14px;padding:17px;box-shadow:0 4px 15px #3831760b;min-width:0;border-top:5px solid #8063df}
+.sim{border-top-color:#12b99d}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;border-bottom:1px solid #edf0f7}
+th{background:#f0edff;color:#6650a5}
+th:first-child,td:first-child{text-align:left}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 6px}
+input,select{width:100%;background:#f8f9ff}
+.bar{height:15px;background:#edf0fa;border-radius:5px;overflow:hidden;margin:6px 0 14px}
+.fill{height:100%;transition:width .25s}
+.muted{font-size:12px;color:#5a6485;line-height:1.4}
+.wide{width:100%;margin-top:10px}
+progress{appearance:none;display:block;width:100%;height:8px;margin-top:14px;border:none;border-radius:6px;overflow:hidden;background:#e2f5ef}
+progress::-webkit-progress-bar{background:#e2f5ef}
+progress::-webkit-progress-value{background:#10b99b}
+progress::-moz-progress-bar{background:#10b99b}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:8px}
+.foot button{font-size:12px}
+.win{color:#087d59}.lose{color:#b92e44}
+.status.win{background:#d6f7e8}.status.lose{background:#ffe3e5}
+.strategy-name{font-weight:700}
+@media(max-width:620px){main{padding:18px 12px}.bottom{grid-template-columns:1fr}.doors{gap:17px;max-width:370px}.frame{border-width:3px}.tag{font-size:10px}.actions{gap:6px}.actions button{font-size:12px;padding:10px 9px}.panel{padding:13px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>El dilema de Monty Hall</h1>
+<div class="doors" id="doors"></div>
+<div class="status" id="status" role="status" aria-live="polite">Selecciona una de las tres puertas.</div>
+<div class="actions">
+<button id="keep" class="keep" disabled>Mantener</button>
+<button id="change" class="change" disabled>Cambiar</button>
+<button id="new">↻ Nueva partida</button>
+</div>
+<div class="bottom">
+<section class="panel" aria-labelledby="results-title">
+<h2 id="results-title">📊 Resultados acumulados</h2>
+<table><thead><tr><th scope="col">Estrategia</th><th scope="col">Gana</th><th scope="col">Pierde</th><th scope="col">Éxito</th></tr></thead><tbody id="results"></tbody></table>
+<div style="margin-top:20px;font-size:13px;font-weight:700">Frecuencia relativa de éxito</div>
+<div id="bars"></div>
+<details class="muted" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Ver probabilidades teóricas</summary><p>Mantener: 33,33 %. Cambiar: 66,67 %. La elección inicial es correcta en uno de cada tres casos; cambiar gana cuando la elección inicial era incorrecta.</p></details>
+</section>
+<section class="panel sim" aria-labelledby="sim-title">
+<h2 id="sim-title">⚡ Simulador automático</h2>
+<label for="strategy">Estrategia</label>
+<select id="strategy"><option value="1">Cambiar</option><option value="0">Mantener</option></select>
+<label for="n">Número de partidas (n)</label>
+<input id="n" type="number" min="1" max="1000000" step="1" value="1000">
+<label for="speed">Velocidad de animación</label>
+<select id="speed"><option value="slow">Lenta · paso a paso</option><option value="fast">Rápida</option><option value="mass" selected>Masiva · simbólica</option></select>
+<div id="estimate" class="muted" style="margin-top:7px"></div>
+<button id="run" class="run wide">▶ Iniciar simulación</button>
+<button id="stop" class="wide" disabled>■ Detener</button>
+<progress id="progress" max="100" value="0" aria-label="Progreso de la simulación"></progress>
+<div id="count" class="muted" style="margin-top:6px">Preparado para simular</div>
+</section>
+</div>
+<div class="foot"><span class="muted" id="total">Total: 0 partidas</span><button id="clear">↻ Reiniciar estadísticas</button></div>
+</main>
+<script>
+"use strict";
+// Modelo único: Monty sabe dónde está el coche y siempre revela una cabra.
+const DOORS = [0,1,2];
+const randomDoor = () => Math.floor(Math.random()*3);
+function eligibleDoors(choice, prize) {
+  return DOORS.filter(i => i !== choice && i !== prize);
+}
+function monty(choice, prize) {
+  const options = eligibleDoors(choice, prize);
+  return options[Math.floor(Math.random()*options.length)];
+}
+function finalDoor(choice, opened, strategy) {
+  return strategy ? DOORS.find(i=>i!==choice&&i!==opened) : choice;
+}
+function sample(strategy) {
+  const prize=randomDoor(), choice=randomDoor(), opened=monty(choice,prize);
+  return finalDoor(choice,opened,strategy)===prize;
+}
+const $=id=>document.getElementById(id);
+const colors=[['#3478ed','#6bb8ff','#2054b6'],['#ed5269','#ff9296','#b93250'],['#0eb88e','#63e5b7','#07866b']];
+const fmt=n=>n.toLocaleString('es-ES');
+const pct=n=>n.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let prize=0,choice=-1,opened=-1,final=-1,done=false,running=false,token=0,stats=[[0,0],[0,0]];
+$('doors').innerHTML=colors.map((c,i)=>`<div class="unit" style="--color:${c[0]};--light:${c[1]};--dark:${c[2]}"><button id="frame${i}" class="frame" aria-label="Elegir puerta ${i+1}"><span class="inside" id="inside${i}" aria-hidden="true"></span><span class="door" aria-hidden="true"><span class="number">${i+1}</span><span class="knob"></span></span></button><div class="tag" id="tag${i}"></div></div>`).join('');
+function render(){
+  for(let i=0;i<3;i++){
+    const revealed=done||opened===i;
+    const selected=final===i||(final<0&&choice===i);
+    const frame=$('frame'+i);
+    frame.className='frame'+(revealed?' open':'')+(selected?' selected':'');
+    frame.disabled=running||choice>=0||done;
+    // No exponer el contenido a un lector de pantalla antes de abrir la puerta.
+    $('inside'+i).textContent=revealed?(i===prize?'🚗':'🐐'):'';
+    const label=final===i?'Elección final':choice===i?'Elección inicial':opened===i?'Abierta por Monty':'Puerta '+(i+1);
+    $('tag'+i).textContent=label+(revealed?(i===prize?' · Coche':' · Cabra'):'');
+    frame.setAttribute('aria-label','Puerta '+(i+1)+': '+label+(revealed?(i===prize?', coche':', cabra'):''));
+  }
+  $('keep').disabled=$('change').disabled=running||choice<0||done;
+  $('new').disabled=$('clear').disabled=$('run').disabled=running;
+  $('stop').disabled=!running;
+  ['n','speed','strategy'].forEach(id=>$(id).disabled=running);
+}
+function message(s,cls=''){
+  $('status').textContent=s;
+  $('status').className='status'+(cls?' '+cls:'');
+}
+function fresh(){
+  prize=randomDoor();choice=opened=final=-1;done=false;render();
+}
+function pick(i){
+  if(running||choice>=0||done)return;
+  choice=i;opened=monty(choice,prize);
+  message('Monty ha revelado una cabra. ¿Mantienes o cambias?');render();
+}
+function record(s,w){stats[s][w?0:1]++}
+function reveal(s){
+  final=finalDoor(choice,opened,s);done=true;
+  const won=final===prize;record(s,won);render();results();
+  message(won?'🎉 ¡Has ganado el coche!':'Has encontrado una cabra.',won?'win':'lose');
+}
+function decide(s){if(!running&&!done&&choice>=0)reveal(s)}
+function results(){
+  $('results').innerHTML=[1,0].map(s=>{
+    const [w,l]=stats[s];
+    return `<tr><td class="strategy-name" style="color:${s?'#7455dc':'#966300'}">${s?'Cambiar':'Mantener'}</td><td class="win">${fmt(w)}</td><td class="lose">${fmt(l)}</td><td>${w+l?pct(100*w/(w+l)):'—'}</td></tr>`
+  }).join('');
+  $('bars').innerHTML=[1,0].map(s=>{
+    const [w,l]=stats[s],p=w+l?100*w/(w+l):0;
+    return `<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:10px"><span>${s?'Cambiar':'Mantener'}</span><b>${w+l?pct(p):'—'}</b></div><div class="bar"><div class="fill" style="width:${p}%;background:${s?'#8063df':'#ffb62e'}"></div></div>`
+  }).join('');
+  $('total').textContent='Total: '+fmt(stats.flat().reduce((a,b)=>a+b,0))+' partidas';
+}
+function settings(){
+  const n=Math.max(1,Math.min(1000000,Math.floor(Number($('n').value)||1)));
+  const speed=$('speed').value;
+  return {n,speed,batch:speed==='mass'?Math.ceil(n/12):1,pause:speed==='slow'?700:speed==='fast'?240:125};
+}
+function estimate(){
+  const {n,speed,batch,pause}=settings();
+  const secs=Math.ceil(Math.ceil(n/batch)*(pause*4+Math.max(300,pause))/1000);
+  $('estimate').textContent=(speed==='mass'?'Se animan hasta 12 partidas. Se contabilizan todas. ':'Se anima cada partida. ')+(secs<60?'≈ '+secs+' s.':'≈ '+fmt(Math.ceil(secs/60))+' min.');
+}
+for(let i=0;i<3;i++)$('frame'+i).onclick=()=>pick(i);
+$('keep').onclick=()=>decide(0);$('change').onclick=()=>decide(1);
+$('new').onclick=()=>{fresh();message('Selecciona una de las tres puertas.')};
+$('clear').onclick=()=>{
+  stats=[[0,0],[0,0]];results();fresh();message('Selecciona una de las tres puertas.');
+  $('count').textContent='Preparado para simular';$('progress').value=0;
+};
+$('n').oninput=estimate;$('speed').onchange=estimate;
+$('stop').onclick=()=>{
+  token++;running=false;fresh();message('Simulación detenida. Se conservan las partidas contabilizadas.');
+};
+$('run').onclick=async()=>{
+  if(running)return;
+  const {n,speed,batch,pause}=settings(),strategy=Number($('strategy').value);
+  $('n').value=n;estimate();
+  const job=++token;let completed=0;running=true;$('progress').value=0;
+  $('count').textContent='0 / '+fmt(n)+' partidas';render();
+  try{
+    while(completed<n&&job===token){
+      fresh();message('Simulación · Nueva partida');await sleep(pause);if(job!==token)return;
+      choice=randomDoor();message('Elección inicial: puerta '+(choice+1));render();await sleep(pause);if(job!==token)return;
+      opened=monty(choice,prize);message('Monty abre la puerta '+(opened+1));render();await sleep(pause);if(job!==token)return;
+      final=finalDoor(choice,opened,strategy);message(strategy?'El simulador cambia de puerta':'El simulador mantiene su elección');render();await sleep(pause);if(job!==token)return;
+      done=true;const won=final===prize;record(strategy,won);completed++;
+      // En modo masivo, cada lote añade partidas independientes sin animarlas.
+      const extra=Math.min(batch-1,n-completed);
+      for(let j=0;j<extra;j++)record(strategy,sample(strategy));
+      completed+=extra;
+      message((won?'🚗 Coche · Victoria':'🐐 Cabra · Derrota')+(speed==='mass'&&extra?' (partida mostrada)':''),won?'win':'lose');
+      render();results();$('progress').value=100*completed/n;$('count').textContent=fmt(completed)+' / '+fmt(n)+' partidas';
+      await sleep(Math.max(300,pause));if(job!==token)return;
+    }
+  }finally{
+    if(job===token){running=false;render();message(completed===n?'✓ Simulación completada.':'Simulación interrumpida.')}
+  }
+};
+fresh();results();estimate();
+</script>
+</body>
+</html>
